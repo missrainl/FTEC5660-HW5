@@ -107,5 +107,63 @@ ACL 2021, <https://github.com/NExTplusplus/TAT-QA>), licence CC BY 4.0. The
 questions and the desks' answers were written for this course.
 
 ## Homework 5 solution
+### 1. Self-Improving Loop
 
-(Write your report here: see the handout.)
+```mermaid
+graph TD
+    A[Initial Instructions] --> B[Answer Learn Questions]
+    B --> C[Compare Answers and Find Mistakes]
+    C --> D[Select Mistakes by Question Type]
+    D --> E[Optimizer Improves Instructions]
+    E --> F[Test on Check Dataset]
+    F --> G{Score improves by 2 points}
+    G -->|Yes| H[Keep New Instructions]
+    G -->|No| I[Keep Previous Instructions]
+    H --> J{Stop Condition Reached}
+    I --> J
+    J -->|No| B
+    J -->|Yes| K[Run Final Test]
+
+```
+
+I used the Analyst LLM to answer questions from the Learn dataset and compared its answers with the correct answers. I selected up to two mistakes from each question type and sent them to the Optimizer LLM. The optimizer was asked to find general calculation rules instead of memorising specific answers. A new version was kept only when its Check score improved by at least 2 percentage points. The loop stopped when there were no more mistakes, when two rounds failed to improve, or when the maximum of five rounds was reached. The Analyst reads the report and question, then returns a numerical answer in JSON format.
+
+### 2. Results
+
+The Check score improved over three rounds. The final version also achieved 100% on the Test dataset.
+
+| Stage | Check Score |
+|---|---:|
+| Initial | 56% |
+| Round 1 | 74% |
+| Round 2 | 98% |
+| Round 3 | 100% |
+| Final Test | **100% (100/100)** |
+
+```mermaid
+xychart-beta
+    title "Check Scores and Final Test Score"
+    x-axis ["Initial", "Round 1", "Round 2", "Round 3", "Test"]
+    y-axis "Score (%)" 0 --> 100
+    bar [56, 74, 98, 100, 100]
+```
+
+The final run used 723 API calls and took about 4.3 minutes. It stopped after Round 4 because no mistakes were found in the Learn dataset.
+
+### 3. Learned Instructions
+
+The optimizer identified several calculation rules from the public desk:
+
+- **Change:** Use percentage change based on the earlier period.
+- **Growth:** Use CAGR for periods longer than one year.
+- **Share:** Calculate each period's share first, then compare them using percentage points.
+- **By how much:** Calculate the amount of change. For an increase or decrease amount, report the positive magnitude.
+- **Average and Ratio:** Use the relevant values and periods in the calculation.
+
+One rule may not work for every research desk: the positive magnitude rule for increase and decrease questions depends on the desk's preferred answer style. The agent should learn this from examples rather than assume it is universal.
+
+### 4. Remaining Mistakes
+
+The final Test result was 100/100, so no incorrect answers remained in the final run.
+
+In an earlier trial, the Analyst returned a negative value for a question asking how much net income decreased. The correct answer required a positive amount. This issue was addressed in the final instructions by distinguishing signed changes from the magnitude of an increase or decrease.
